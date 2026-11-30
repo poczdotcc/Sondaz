@@ -1,0 +1,215 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all reads and writes by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+
+    function isValidCaptainProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+        data.wardNumber is int && data.wardNumber >= 1 && data.wardNumber <= 50 &&
+        data.precinctNumber is int && data.precinctNumber >= 1 && data.precinctNumber <= 99 &&
+        data.githubOwner is string && data.githubOwner.size() <= 100 &&
+        data.githubRepo is string && data.githubRepo.size() <= 100 &&
+        data.githubBranch is string && data.githubBranch.size() >= 1 && data.githubBranch.size() <= 60 &&
+        data.voterFilePath is string && data.voterFilePath.size() <= 200 &&
+        data.resultsFilePath is string && data.resultsFilePath.size() <= 200 &&
+        (!('lastGithubSyncAt' in data) || data.lastGithubSyncAt == null || (data.lastGithubSyncAt is string && data.lastGithubSyncAt.size() <= 64)) &&
+        (!('lastCommitSha' in data) || data.lastCommitSha == null || (data.lastCommitSha is string && data.lastCommitSha.size() <= 64)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDoorStatus(status) {
+      return status in ['NOT_VISITED', 'POLLED', 'NOT_HOME', 'REFUSED', 'INACCESSIBLE'];
+    }
+
+    function isValidVoterRecord(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.wardNumber is int && data.wardNumber >= 1 && data.wardNumber <= 50 &&
+        data.precinctNumber is int && data.precinctNumber >= 1 && data.precinctNumber <= 99 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.streetAddress is string && data.streetAddress.size() >= 1 && data.streetAddress.size() <= 160 &&
+        data.unit is string && data.unit.size() <= 40 &&
+        data.city is string && data.city.size() >= 1 && data.city.size() <= 60 &&
+        data.state is string && data.state.size() >= 2 && data.state.size() <= 20 &&
+        data.zipCode is string && data.zipCode.size() >= 5 && data.zipCode.size() <= 15 &&
+        data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+        data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+        data.doorStatus is string && isValidDoorStatus(data.doorStatus) &&
+        data.partyTag is string && data.partyTag.size() <= 40 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPollResponse(data) {
+      return data.userId is string && data.userId == request.auth.uid && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        isValidId(data.voterId) &&
+        data.voterName is string && data.voterName.size() >= 1 && data.voterName.size() <= 120 &&
+        data.voterAddress is string && data.voterAddress.size() >= 1 && data.voterAddress.size() <= 200 &&
+        data.wardNumber is int && data.wardNumber >= 1 && data.wardNumber <= 50 &&
+        data.precinctNumber is int && data.precinctNumber >= 1 && data.precinctNumber <= 99 &&
+        data.captainEmail is string && data.captainEmail.size() >= 3 && data.captainEmail.size() <= 120 &&
+        data.q1AldermanSentiment is string && data.q1AldermanSentiment.size() >= 1 && data.q1AldermanSentiment.size() <= 80 &&
+        data.q2KnowsCivicAssembly is string && data.q2KnowsCivicAssembly.size() >= 1 && data.q2KnowsCivicAssembly.size() <= 80 &&
+        data.q3SupportsCivicAssembly is string && data.q3SupportsCivicAssembly.size() >= 1 && data.q3SupportsCivicAssembly.size() <= 80 &&
+        data.doorNote is string && data.doorNote.size() <= 500 &&
+        data.syncedToGithub is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- CAPTAIN PROFILE & USER-SCOPED PRECINCT SUBCOLLECTIONS ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'email', 'wardNumber', 'precinctNumber',
+          'githubOwner', 'githubRepo', 'githubBranch', 'voterFilePath', 'resultsFilePath',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'wardNumber', 'precinctNumber',
+          'githubOwner', 'githubRepo', 'githubBranch', 'voterFilePath', 'resultsFilePath',
+          'lastGithubSyncAt', 'lastCommitSha', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCaptainProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidCaptainProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action: Update precinct assignment or captain display name
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'wardNumber', 'precinctNumber', 'voterFilePath', 'resultsFilePath', 'updatedAt'
+          ]) ||
+          // Action: Update GitHub repository configuration or sync metadata
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'githubOwner', 'githubRepo', 'githubBranch', 'voterFilePath', 'resultsFilePath',
+            'lastGithubSyncAt', 'lastCommitSha', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Precinct Registered Voter Doors
+      match /voters/{voterId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(voterId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(voterId) &&
+          incoming().keys().hasAll([
+            'userId', 'wardNumber', 'precinctNumber', 'fullName', 'streetAddress',
+            'unit', 'city', 'state', 'zipCode', 'latitude', 'longitude',
+            'doorStatus', 'partyTag', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'wardNumber', 'precinctNumber', 'fullName', 'streetAddress',
+            'unit', 'city', 'state', 'zipCode', 'latitude', 'longitude',
+            'doorStatus', 'partyTag', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidVoterRecord(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(voterId) &&
+          isValidVoterRecord(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            // Action: Log door knock status
+            incoming().diff(existing()).affectedKeys().hasOnly(['doorStatus', 'updatedAt']) ||
+            // Action: Edit voter details or re-import voter row
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'wardNumber', 'precinctNumber', 'fullName', 'streetAddress', 'unit',
+              'city', 'state', 'zipCode', 'latitude', 'longitude',
+              'doorStatus', 'partyTag', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(voterId);
+      }
+
+      // 3-Question Community Poll Responses
+      match /poll_responses/{responseId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(responseId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(responseId) &&
+          incoming().keys().hasAll([
+            'userId', 'voterId', 'voterName', 'voterAddress', 'wardNumber', 'precinctNumber',
+            'captainEmail', 'q1AldermanSentiment', 'q2KnowsCivicAssembly', 'q3SupportsCivicAssembly', 'doorNote',
+            'syncedToGithub', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'voterId', 'voterName', 'voterAddress', 'wardNumber', 'precinctNumber',
+            'captainEmail', 'q1AldermanSentiment', 'q2KnowsCivicAssembly', 'q3SupportsCivicAssembly', 'doorNote',
+            'syncedToGithub', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidPollResponse(incoming());
+
+        allow update: if isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(responseId) &&
+          isValidPollResponse(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().voterId == existing().voterId &&
+          incoming().captainEmail == existing().captainEmail &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            // Action: Update 3-question answers or note
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'q1AldermanSentiment', 'q2KnowsCivicAssembly', 'q3SupportsCivicAssembly', 'doorNote', 'syncedToGithub', 'updatedAt'
+            ]) ||
+            // Action: Mark response synced to GitHub
+            incoming().diff(existing()).affectedKeys().hasOnly(['syncedToGithub', 'updatedAt'])
+          );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(responseId);
+      }
+    }
+  }
+}

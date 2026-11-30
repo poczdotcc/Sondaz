@@ -1,0 +1,6 @@
+{
+  "name": "Sondaz",
+  "description": "Simple door-to-door community polling and precinct canvassing app for Chicago's 47th Ward with Google Sign-In, GitHub repo sync, map routing, and deep AI campaign insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

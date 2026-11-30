@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">Sondaz</string>
+    <string name="app_tagline">Polling App</string>
+    <string name="sign_in_google">Log in with Google</string>
+    <string name="engineered_by_google">engineered by Google</string>
+    <string name="theme_mode_system">Phone Default</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="sign_in_subtitle">Precinct Captain access for door-to-door canvassing in Chicago\'s 47th Ward. Sign in with your Gmail or Google Account to sync your precinct turf.</string>
+    <string name="nav_canvass">Canvass</string>
+    <string name="nav_map">Turf Map</string>
+    <string name="nav_results">Results</string>
+    <string name="nav_repo">GitHub</string>
+    <string name="action_knock_poll">Knock &amp; Poll</string>
+    <string name="action_submit_poll">Submit 3-Question Poll</string>
+    <string name="action_add_door">Add Door</string>
+    <string name="action_sign_out">Sign Out</string>
+    <string name="action_push_results">Push Results to GitHub</string>
+    <string name="action_upload_voters">Upload Voter CSV to GitHub</string>
+    <string name="action_pull_voters">Pull Voters from GitHub</string>
+    <string name="action_import_file">Import Local CSV / JSON</string>
+    <string name="action_analyze_precinct">Analyze with Deep Thinking</string>
+    <string name="action_directions">Directions</string>
+</resources>

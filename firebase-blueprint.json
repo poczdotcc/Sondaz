@@ -1,0 +1,279 @@
+{
+  "entities": {
+    "CaptainProfile": {
+      "title": "CaptainProfile",
+      "description": "Precinct captain profile, assigned Chicago 47th Ward precinct, and GitHub repository sync configuration.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the authenticated Google account captain."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Precinct captain full name from Google Account."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Captain Gmail or Google Account email address."
+        },
+        "wardNumber": {
+          "type": "integer",
+          "description": "Chicago Ward number (default 47)."
+        },
+        "precinctNumber": {
+          "type": "integer",
+          "description": "Assigned precinct number within the ward (1-99, default 14)."
+        },
+        "githubOwner": {
+          "type": "string",
+          "description": "GitHub user or organization owning the voter and poll results repository."
+        },
+        "githubRepo": {
+          "type": "string",
+          "description": "GitHub repository name hosting voter files and poll results."
+        },
+        "githubBranch": {
+          "type": "string",
+          "description": "Target Git branch for voter files and poll result commits."
+        },
+        "voterFilePath": {
+          "type": "string",
+          "description": "File path in the GitHub repository for the precinct registered voter list."
+        },
+        "resultsFilePath": {
+          "type": "string",
+          "description": "File path in the GitHub repository for exported precinct poll results."
+        },
+        "lastGithubSyncAt": {
+          "type": "string",
+          "description": "Optional ISO-8601 timestamp of the most recent GitHub sync."
+        },
+        "lastCommitSha": {
+          "type": "string",
+          "description": "Optional Git commit SHA from the latest push to GitHub."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp() on each update."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "wardNumber",
+        "precinctNumber",
+        "githubOwner",
+        "githubRepo",
+        "githubBranch",
+        "voterFilePath",
+        "resultsFilePath",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VoterRecord": {
+      "title": "VoterRecord",
+      "description": "Registered voter door entry for a precinct captain's canvassing walk list.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the precinct captain managing this walk list entry."
+        },
+        "wardNumber": {
+          "type": "integer",
+          "description": "Chicago Ward number."
+        },
+        "precinctNumber": {
+          "type": "integer",
+          "description": "Precinct number within the ward."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Registered voter full name."
+        },
+        "streetAddress": {
+          "type": "string",
+          "description": "Street address of the voter residence."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Apartment, suite, or unit number (may be empty)."
+        },
+        "city": {
+          "type": "string",
+          "description": "Municipality name (e.g. Chicago)."
+        },
+        "state": {
+          "type": "string",
+          "description": "Two-letter state abbreviation (e.g. IL)."
+        },
+        "zipCode": {
+          "type": "string",
+          "description": "5-digit ZIP code (e.g. 60640)."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "Latitude coordinate for turf mapping."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "Longitude coordinate for turf mapping."
+        },
+        "doorStatus": {
+          "type": "string",
+          "enum": [
+            "NOT_VISITED",
+            "POLLED",
+            "NOT_HOME",
+            "REFUSED",
+            "INACCESSIBLE"
+          ],
+          "description": "Current canvassing outcome status at this door."
+        },
+        "partyTag": {
+          "type": "string",
+          "description": "Optional voter registration tag or household label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "wardNumber",
+        "precinctNumber",
+        "fullName",
+        "streetAddress",
+        "unit",
+        "city",
+        "state",
+        "zipCode",
+        "latitude",
+        "longitude",
+        "doorStatus",
+        "partyTag",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PollResponse": {
+      "title": "PollResponse",
+      "description": "Three-question community feedback response gathered at a voter's door.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the precinct captain who recorded the response."
+        },
+        "voterId": {
+          "type": "string",
+          "description": "Document ID of the associated voter record."
+        },
+        "voterName": {
+          "type": "string",
+          "description": "Voter full name snapshot for offline and GitHub export readability."
+        },
+        "voterAddress": {
+          "type": "string",
+          "description": "Formatted voter street address snapshot."
+        },
+        "wardNumber": {
+          "type": "integer",
+          "description": "Chicago Ward number."
+        },
+        "precinctNumber": {
+          "type": "integer",
+          "description": "Precinct number within the ward."
+        },
+        "captainEmail": {
+          "type": "string",
+          "format": "email",
+          "description": "Email of the precinct captain who logged the poll."
+        },
+        "q1AldermanSentiment": {
+          "type": "string",
+          "description": "Answer to Question 1: Sentiment on Alderman Matt Martin (positive or negative)."
+        },
+        "q2KnowsCivicAssembly": {
+          "type": "string",
+          "description": "Answer to Question 2: Whether the resident knows what a Civic Assembly is."
+        },
+        "q3SupportsCivicAssembly": {
+          "type": "string",
+          "description": "Answer to Question 3: Whether the resident thinks a Civic Assembly is a good way to govern."
+        },
+        "doorNote": {
+          "type": "string",
+          "description": "Optional brief canvasser note from the porch conversation."
+        },
+        "syncedToGithub": {
+          "type": "boolean",
+          "description": "Whether this poll response has been committed to the configured GitHub repository."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "voterId",
+        "voterName",
+        "voterAddress",
+        "wardNumber",
+        "precinctNumber",
+        "captainEmail",
+        "q1AldermanSentiment",
+        "q2KnowsCivicAssembly",
+        "q3SupportsCivicAssembly",
+        "doorNote",
+        "syncedToGithub",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/CaptainProfile"
+      },
+      "description": "Precinct captain profile, assigned 47th Ward precinct, and GitHub repository configuration."
+    },
+    "/users/{userId}/voters/{voterId}": {
+      "schema": {
+        "$ref": "#/entities/VoterRecord"
+      },
+      "description": "Registered voter walk-list entries scoped to the authenticated precinct captain."
+    },
+    "/users/{userId}/poll_responses/{responseId}": {
+      "schema": {
+        "$ref": "#/entities/PollResponse"
+      },
+      "description": "Real-time 3-question community poll responses recorded by the precinct captain."
+    }
+  }
+}
